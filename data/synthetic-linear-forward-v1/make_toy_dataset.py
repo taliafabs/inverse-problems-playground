@@ -17,3 +17,6 @@ rows, cols = np.mgrid[0:grid_size, 0:grid_size]
 obs_size = 8                  # try 4, 8, 16 (divisors of grid_size)
 k = obs_size**2 # observed data dimension
 block = grid_size // obs_size # latent pixels per scan pixel, per side
+
+# encode a low-sensitivity region on the grid
+low_sensitivity_region = ((rows - 11.5)/2.5)**2 + ((cols - 7.5)/5.0)**2 <= 1
