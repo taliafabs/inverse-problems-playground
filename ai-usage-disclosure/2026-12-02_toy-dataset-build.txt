@@ -1,0 +1,474 @@
+BUILDING THE SYNTHETIC TOY DATASET: CONVERSATION LOG
+Repo: taliafabs/inverse-problems-playground
+Date: 2026-12-02
+
+Your messages are quoted exactly. Claude's replies are condensed to their key
+content. The full final code is at the end.
+
+======================================================================
+1. STARTING POINT
+======================================================================
+
+You uploaded toy_example_scratch_code_v2.py (639 lines, exported from Colab).
+It generates synthetic (u, y) pairs with a linear forward model
+y = V B u + eta, fits the closed-form linear-Gaussian posterior, and shows
+where it falls short: sparse, faint scatter, especially in the
+low-visibility region.
+
+----------------------------------------------------------------------
+YOU: "suggest a better reproducible workflow that saves the eventual dataset i build"
+
+CLAUDE (condensed):
+Problems with the current version:
+  - Notebook cells change the dataset every time they run: re-running the
+    "hard cases" cell appends 20 more examples, and the shuffle reorders
+    the data in place.
+  - One shared rng: changing anything upstream changes every later example.
+  - Nothing is saved to disk; the dataset is gone when Colab disconnects.
+  - A comment says "original 100" but n_examples = 200.
+Suggested workflow:
+  1. Generate the data with a script, not notebook cells; all settings
+     in one place at the top.
+  2. A separate seed per group/case, so adding a case doesn't change
+     the others.
+  3. Save to versioned files that are never overwritten: dataset.npz,
+     lesions.csv, config.json, README.md. Store v instead of A
+     (A = D diag(v) B), which keeps the files ~1 MB. Save lesion centres.
+     Any change -> new version folder.
+  4. Notebooks only load the data, never change it. Shuffle a copy of the
+     indices for viewing.
+  5. Optional: a checksum to confirm the data reproduces.
+
+----------------------------------------------------------------------
+YOU: "suggest an order in which my files should go. dont do anything else.
+      i will want the data specified as synthetic data using linear forward model"
+
+CLAUDE (condensed): proposed layout
+  data/
+    README.md
+    synthetic-linear-forward-v1/
+      README.md, make_dataset.py, config.json, dataset.npz, lesions.csv
+  toy-example-linear-gaussian/
+    README.md, 01_linear_gaussian_posterior.ipynb, archive/rabbit_hole_toy_code_v2.py
+  toy-example-mcmc/
+    README.md, 02_mcmc.ipynb
+  Mapping: the data-generation part of the scratch file -> make_dataset.py;
+  the posterior/evaluation/figures -> the linear-Gaussian notebook;
+  the MCMC notes and TV-prior TODO -> the MCMC notebook;
+  rabbit_hole_toy_code_v2.py -> archive.
+  Later variants: -v2, -v3; a nonlinear model gets its own name.
+
+----------------------------------------------------------------------
+YOU: "ONLY make the empty .py file with a comment # TODO: write code to make
+      dataset here for make_toy_dataset.py in the location specified and the
+      linear_gaussian_setting.ipynb with a title saying linear gaussian setting
+      and one code cell with # TODO: implement linear gaussian setting here"
+
+CLAUDE: created
+  data/synthetic-linear-forward-v1/make_toy_dataset.py
+  toy-example-linear-gaussian/linear_gaussian_setting.ipynb
+  (Committed and pushed later, on your instruction. Merged in PR #2.
+  The learning-linear-gaussian branch was fast-forwarded to main.)
+
+======================================================================
+2. THE LOW-SENSITIVITY REGION
+======================================================================
+
+YOU: "would it be a major change to make the low_sensitivity_region more oval
+      w softer edges?? low_sensitivity_region = ((rows - 13)/3.0)**2 +
+      ((cols - 7.5)/4.5)**2 <= 1"
+
+CLAUDE (condensed):
+  - It's already an ellipse (3 rows x 4.5 cols), but centred at row 13 it
+    gets cut off by the bottom of the 16x16 grid. Moving the centre up and
+    widening it makes a visible oval: a one-line change.
+  - Soft edges need a continuous weight, used in make_V to blend the
+    visibility ranges, while keeping a yes/no mask for random_location,
+    the "inside" labels, metrics and plots. A small change, but it changes
+    every v and y, so it would be a new dataset version.
+
+YOU: "modify my code for low_sensitivity_region ONLY in this chat to do that;
+      nothing after it should have to change"
+YOU (while Claude was working): "should have a dotted outline still"
+YOU: "dont even try to do soft edges, just put code in chat"
+
+CLAUDE: final region line (drop-in; the dashed outline still draws):
+  low_sensitivity_region = ((rows - 11.5)/2.5)**2 + ((cols - 7.5)/5.0)**2 <= 1
+  (36 pixels; rows 10-13, cols 3-12; no longer clipped.)
+
+======================================================================
+3. WHAT GOES IN make_toy_dataset.py
+======================================================================
+
+YOU: "is this generally what should be in the python file to make the synthetic dataset"
+
+CLAUDE (condensed):
+  In the .py:  settings; grid and region; blob, random_location;
+               the example makers; the forward model (B, D, make_V, make_A);
+               the dataset loop with case tags; saving.
+  Stays out:   plotting/viewer -> EDA notebook; se_prior, posterior,
+               evaluate -> linear-Gaussian notebook; the shuffle; notes.
+  When moving it over: run top to bottom once, a seed per case, save r0/c0,
+  store v not A, fix the "original 100" comment.
+
+YOU: "could i do toy_dataset_eda in a ipynb file later"
+
+CLAUDE: yes. Put it at data/synthetic-linear-forward-v1/toy_dataset_eda.ipynb
+  (it belongs with the data version it explores). Contents: show_example,
+  the scrollable viewer, summary counts, visibility checks, pictures of
+  B/D/A. Rule: it only loads saved files, never generates data.
+
+----------------------------------------------------------------------
+YOU: pasted a draft (imports, settings, region, blob, random_location, and
+     make_latent_state twice) and asked "is this all currently good?"
+
+CLAUDE (condensed) - edits:
+  1. Delete the duplicate make_latent_state (Python silently uses the second).
+  2. Remove the "# TODO" placeholder.
+  3. Add block = grid_size // obs_size, plus an assert that obs_size divides
+     grid_size.
+  4. Drop the matplotlib import (plots go in the EDA notebook).
+  5. Rename k -> i inside random_location (k is the scan dimension).
+  6. Add "r0", "c0" to each lesions.append.
+
+YOU: "go into what i pasted & annotate/show me what part of it i should have
+      in this .py & highlight edits i shuold make"
+CLAUDE: same edits, shown as a marked diff.
+
+YOU: "no the .py file i had earlier"
+
+CLAUDE (condensed) - line map of toy_example_scratch_code_v2.py:
+  1-73     model write-up (markdown)               -> notebook / README
+  75-77    imports                                 -> .py (drop plt)
+  79-93    rng, n_examples, s, grid/obs, block     -> .py
+  95-96    region                                  -> .py (new oval)
+  98-107   blob, random_location                   -> .py (k -> i)
+  109-142  make_latent_state                       -> .py (+ r0, c0)
+  144-179  forward model B, D, inside, make_V/A    -> .py (unchanged)
+  181-191  main dataset loop                       -> .py (store v, add case tag)
+  193-198  summary prints                          -> EDA / final printout
+  209-225  se_prior, posterior                     -> linear-Gaussian notebook
+  227-249  show_example                            -> EDA notebook
+  252-298  sparse case makers                      -> .py (drop sens=None, return v)
+  300-324  __main__ demo                           -> notebooks
+  326-331  setdefault("case")                      -> folded into the main loop
+  333-343  commented-out copy of hard-cases loop   -> delete
+  345-351  Counter check                           -> final printout
+  353-364  hard cases                              -> .py (fix "100" -> "200")
+  366-445  shuffle + viewer                        -> EDA notebook
+  474-503  make_dense_example, make_clear, cases   -> .py
+  505-520  evaluate                                -> linear-Gaussian notebook
+  522-532  eval run                                -> split: generate in .py,
+                                                      evaluate in notebook
+  534-639  table, figures, notes                   -> notebooks
+  Order in the .py: imports/settings -> region -> latent helpers/makers ->
+  forward model -> case makers -> main loop, hard cases, eval cases ->
+  save -> final check.
+
+----------------------------------------------------------------------
+YOU: "give me feedback on whats there so far"
+     (commit "first few lines from colab" on learning-linear-gaussian)
+
+CLAUDE (condensed):
+  make_toy_dataset.py: good -- TODO removed, block included, d/k commented.
+    Edits: drop matplotlib; stray comma in "# synthetic data,"; trailing
+    space after "# latent state setup"; obs_size comment shouldn't suggest
+    16 (k = d, not underdetermined); add the assert; end the file with a
+    newline.
+  toy_dataset_eda.ipynb: fine start; add a title cell; kernel is a .venv,
+    so never commit the .venv folder (a .gitignore would guarantee that).
+
+----------------------------------------------------------------------
+YOU: "give me everything in that block from make_latent_state down that i
+      shuold copy in"
+
+CLAUDE: tested the full script in a scratch folder (not the repo). It runs,
+  produces 270 examples (main 200; hard_extra 20; eval 50 = 10 each of
+  dense_outside, dense_in_region, sparse_in_region, sparse_all_around,
+  clear), ~1.2 MB in total, and gives identical output on re-runs.
+  Changes from the original:
+    - r0/c0 saved for every lesion
+    - v saved instead of A; B and D saved once (A = D @ diag(v) @ B)
+    - case names without "(a)"-"(e)" prefixes
+    - new "group" label: main / hard_extra / eval
+    - removed sens=None, the shuffle, plotting, posterior/eval code
+    - new: save section and final check
+  Notes: it saves next to the script; run it as
+  "python make_toy_dataset.py" (it uses __file__, so not from a notebook
+  cell); building B takes a few seconds.
+
+======================================================================
+4. FULL make_toy_dataset.py (tested version)
+======================================================================
+
+import numpy as np
+from scipy.ndimage import gaussian_filter
+
+rng = np.random.default_rng(123)
+
+# synthetic data
+n_examples = 200
+s = 0.05                      # noise sd
+
+# latent state setup
+grid_size = 16
+d = grid_size**2 # latent dimension
+rows, cols = np.mgrid[0:grid_size, 0:grid_size]
+
+# observed data setup (obs_size x obs_size grid, flattened to k, lower-dimensional than latent: k < d)
+obs_size = 8                  # 4 or 8 (must divide grid_size; 16 would make k = d, not underdetermined)
+k = obs_size**2 # observed data dimension
+block = grid_size // obs_size # latent pixels per scan pixel, per side
+assert grid_size % obs_size == 0 and k < d, "obs_size must divide grid_size and give k < d"
+
+# low-sensitivity region on the latent grid: an oval, not clipped by the grid edge
+low_sensitivity_region = ((rows - 11.5)/2.5)**2 + ((cols - 7.5)/5.0)**2 <= 1
+
+# ---------- helpers for the latent state ----------
+def blob(r0, c0, sd, amp):
+    """soft-edged lesion centred at (r0, c0)"""
+    return amp * np.exp(-((rows - r0)**2 + (cols - c0)**2) / (2 * sd**2))
+
+def random_location(rng, in_region):
+    """random (row, col) inside or outside the low-sensitivity region"""
+    r_idx, c_idx = np.where(low_sensitivity_region == in_region)
+    i = rng.integers(len(r_idx))
+    return r_idx[i] + rng.uniform(-0.4, 0.4), c_idx[i] + rng.uniform(-0.4, 0.4)
+
+# ---------- generate the true latent state u ----------
+def make_latent_state(rng, p_none=0.15, p_extensive=0.15):
+    """
+    generate true latent state u (the pattern we never actually observe).
+    each patient draws their own tendencies, then their lesions,
+    so number, type and placement are all random.
+    about 15% of diseased patients have extensive disease (many lesions).
+    """
+    u = np.zeros((grid_size, grid_size))
+    if rng.random() < p_none:                    # truly no disease
+        return u, [], {"none": True, "extensive": False}
+
+    extensive = rng.random() < p_extensive
+    lam = rng.uniform(15, 25) if extensive else rng.uniform(1, 7)   # expected number of lesions
+    n_lesions = max(1, rng.poisson(lam))
+
+    p_faint  = rng.uniform(0, 1)                 # how superficial-like this patient's disease is
+    p_inside = rng.uniform(0, 1)                 # how concentrated in the low-sensitivity region
+
+    lesions = []
+    for _ in range(n_lesions):
+        faint = rng.random() < p_faint
+        if faint:
+            sd, amp = rng.uniform(0.6, 1.0), rng.uniform(0.12, 0.30)
+        else:
+            sd, amp = rng.uniform(0.9, 1.6), rng.uniform(0.25, 0.50)
+        inside = bool(rng.random() < p_inside)
+        r0, c0 = random_location(rng, in_region=inside)
+        u += blob(r0, c0, sd, amp)
+        lesions.append({"faint": faint, "inside": inside, "r0": r0, "c0": c0, "sd": sd, "amp": amp})
+
+    info = {"none": False, "extensive": extensive, "lam": lam,
+            "p_faint": p_faint, "p_inside": p_inside}
+    return np.clip(u, 0, 0.5), lesions, info
+
+# ---------- forward model G(u) = A u = V B u ----------
+# A = VB (k x d): matrix from the forward model.
+  # V (k x d): "visibility" matrix. Each latent pixel i gets a visibility v_i in (0, 1),
+  #            and each scan pixel averages a block x block patch of visible latent pixels.
+  #            So V = D diag(v), with D the block-averaging (downsampling) matrix.
+  # B (d x d): blurs the entire latent grid (same blur everywhere).
+# E[v_i] is lower in the low-sensitivity region, and v_i is drawn from a wider/lower range there.
+
+blur_sd = 1.0
+v_range_outside = (0.85, 0.99)   # visibility range outside the region
+v_range_inside  = (0.20, 0.80)   # lower, wider range inside the region
+
+B = np.zeros((d, d))                              # blur matrix
+for j in range(d):
+    e = np.zeros(d); e[j] = 1.0
+    B[:, j] = gaussian_filter(e.reshape(grid_size, grid_size), blur_sd, mode="constant").ravel()
+
+D = np.zeros((k, d))                              # block-average downsampling
+for i in range(obs_size):
+    for j in range(obs_size):
+        patch = np.zeros((grid_size, grid_size))
+        patch[i*block:(i+1)*block, j*block:(j+1)*block] = 1.0 / block**2
+        D[i*obs_size + j] = patch.ravel()
+
+inside = low_sensitivity_region.ravel()
+
+def make_V(rng):
+    """k x d visibility matrix: draw v_i per latent pixel, then downsample"""
+    v = rng.uniform(*v_range_outside, d)
+    v[inside] = rng.uniform(*v_range_inside, inside.sum())
+    return D @ np.diag(v), v
+
+def make_A(rng):
+    """A = V B  (k x d)"""
+    V, v = make_V(rng)
+    return V @ B, v
+
+# ---------- case makers (each returns one example) ----------
+def make_sparse_scatter_example(rng, n_spots_range=(3, 10), frac_inside=0.8):
+    """
+    a few small, faint spots scattered mostly inside the low-sensitivity region:
+    the 'subtle scatter' case, as opposed to large, easily detectable clusters.
+    number of spots is random, uniform on n_spots_range (inclusive).
+    """
+    n_spots = int(rng.integers(n_spots_range[0], n_spots_range[1] + 1))
+    u = np.zeros((grid_size, grid_size))
+    lesions = []
+    for _ in range(n_spots):
+        inside_spot = bool(rng.random() < frac_inside)
+        r0, c0 = random_location(rng, in_region=inside_spot)
+        sd, amp = rng.uniform(0.5, 0.8), rng.uniform(0.10, 0.20)   # small and faint
+        u += blob(r0, c0, sd, amp)
+        lesions.append({"faint": True, "inside": inside_spot, "r0": r0, "c0": c0, "sd": sd, "amp": amp})
+    u = np.clip(u, 0, 0.5).flatten()
+    A, v = make_A(rng)
+    y = A @ u + rng.normal(0, s, k)
+    info = {"none": False, "extensive": False, "sparse_scatter": True}
+    return {"u": u, "y": y, "v": v, "sens": v[inside].mean(),
+            "lesions": lesions, "info": info}
+
+def make_sparse_all_around(rng, n_spots_range=(3, 10)):
+    """
+    a few small, faint spots scattered anywhere on the grid, inside or outside
+    the low-sensitivity region: comparison for make_sparse_scatter_example.
+    number of spots is random, uniform on n_spots_range (inclusive).
+    """
+    n_spots = int(rng.integers(n_spots_range[0], n_spots_range[1] + 1))
+    u = np.zeros((grid_size, grid_size))
+    lesions = []
+    for _ in range(n_spots):
+        r0, c0 = rng.uniform(0, grid_size - 1, size=2)              # anywhere on the grid
+        inside_spot = bool(low_sensitivity_region[int(round(r0)), int(round(c0))])
+        sd, amp = rng.uniform(0.5, 0.8), rng.uniform(0.10, 0.20)   # small and faint
+        u += blob(r0, c0, sd, amp)
+        lesions.append({"faint": True, "inside": inside_spot, "r0": r0, "c0": c0, "sd": sd, "amp": amp})
+    u = np.clip(u, 0, 0.5).flatten()
+    A, v = make_A(rng)
+    y = A @ u + rng.normal(0, s, k)
+    info = {"none": False, "extensive": False, "sparse_scatter": True}
+    return {"u": u, "y": y, "v": v, "sens": v[inside].mean(),
+            "lesions": lesions, "info": info}
+
+def make_dense_example(rng, in_region, n_blobs_range=(1, 3)):
+    """a few large, bright blobs: the easy-to-see 'smoking gun' case"""
+    n = int(rng.integers(n_blobs_range[0], n_blobs_range[1] + 1))
+    u = np.zeros((grid_size, grid_size))
+    lesions = []
+    for _ in range(n):
+        r0, c0 = random_location(rng, in_region=in_region)
+        sd, amp = rng.uniform(1.2, 1.8), rng.uniform(0.35, 0.50)  # large and bright
+        u += blob(r0, c0, sd, amp)
+        lesions.append({"faint": False, "inside": in_region, "r0": r0, "c0": c0, "sd": sd, "amp": amp})
+    u = np.clip(u, 0, 0.5).flatten()
+    A, v = make_A(rng)
+    y = A @ u + rng.normal(0, s, k)
+    return {"u": u, "y": y, "v": v, "sens": v[inside].mean(), "lesions": lesions,
+            "info": {"none": False, "extensive": False}}
+
+def make_clear(rng):
+    """no disease at all (baseline)"""
+    u = np.zeros(d)
+    A, v = make_A(rng)
+    y = A @ u + rng.normal(0, s, k)
+    return {"u": u, "y": y, "v": v, "sens": v[inside].mean(), "lesions": [],
+            "info": {"none": True, "extensive": False}}
+
+case_makers = {
+    "dense_outside":     lambda r: make_dense_example(r, in_region=False),
+    "dense_in_region":   lambda r: make_dense_example(r, in_region=True),
+    "sparse_in_region":  make_sparse_scatter_example,
+    "sparse_all_around": make_sparse_all_around,
+    "clear":             make_clear,
+}
+
+# ---------- build the dataset ----------
+# every example gets:
+#   "case"  : what kind of example it is (random, dense_outside, ..., clear)
+#   "group" : which part of the dataset it came from (main / hard_extra / eval)
+# each group has its own seed, so changing one group never changes the others.
+synthetic_dataset = []
+
+# group 1 (main): random patients from make_latent_state, seed 123 (rng above)
+for n in range(n_examples):
+    u, lesions, info = make_latent_state(rng)
+    u = u.flatten()                               # flatten to d = 256
+    A, v = make_A(rng)                            # this scan's forward operator
+    y = A @ u + rng.normal(0, s, k)               # observed data, length k < d
+    synthetic_dataset.append({"u": u, "y": y, "v": v, "case": "random", "group": "main",
+                              "sens": v[inside].mean(),   # mean visibility in the region
+                              "lesions": lesions, "info": info})
+
+# group 2 (hard_extra): extra examples where I think the posterior will fail
+n_extra = 10
+hard_rng = np.random.default_rng(710)          # separate seed so the original 200 don't change
+hard_cases = {
+    "sparse_in_region":  make_sparse_scatter_example,
+    "sparse_all_around": make_sparse_all_around,
+}
+for case, make in hard_cases.items():
+    for _ in range(n_extra):
+        ex = make(hard_rng)
+        ex["case"], ex["group"] = case, "hard_extra"
+        synthetic_dataset.append(ex)
+
+# group 3 (eval): n_per_case examples of each case (a)-(e), for comparing methods
+n_per_case = 10
+eval_rng = np.random.default_rng(1201)
+for case, make in case_makers.items():
+    for _ in range(n_per_case):
+        ex = make(eval_rng)
+        ex["case"], ex["group"] = case, "eval"
+        synthetic_dataset.append(ex)
+
+# ---------- save ----------
+# dataset.npz : arrays, one row per example (A is not saved: A = D @ diag(v) @ B)
+# lesions.csv : one row per lesion, linked to its example by example_id
+# config.json : every setting and seed, so the dataset can be regenerated exactly
+import csv, json
+from pathlib import Path
+
+out_dir = Path(__file__).resolve().parent
+
+np.savez_compressed(
+    out_dir / "dataset.npz",
+    example_id=np.arange(len(synthetic_dataset)),
+    u=np.array([ex["u"] for ex in synthetic_dataset]),         # (N, d) true latent states
+    y=np.array([ex["y"] for ex in synthetic_dataset]),         # (N, k) observed data
+    v=np.array([ex["v"] for ex in synthetic_dataset]),         # (N, d) per-pixel visibility
+    case=np.array([ex["case"] for ex in synthetic_dataset]),
+    group=np.array([ex["group"] for ex in synthetic_dataset]),
+    sens=np.array([ex["sens"] for ex in synthetic_dataset]),
+    none=np.array([ex["info"]["none"] for ex in synthetic_dataset]),
+    extensive=np.array([ex["info"]["extensive"] for ex in synthetic_dataset]),
+    B=B, D=D, low_sensitivity_region=low_sensitivity_region,  # fixed parts of the forward model
+)
+
+with open(out_dir / "lesions.csv", "w", newline="") as f:
+    writer = csv.writer(f)
+    writer.writerow(["example_id", "faint", "inside", "r0", "c0", "sd", "amp"])
+    for i, ex in enumerate(synthetic_dataset):
+        for l in ex["lesions"]:
+            writer.writerow([i, l["faint"], l["inside"], l["r0"], l["c0"], l["sd"], l["amp"]])
+
+config = {
+    "description": "synthetic data from linear forward model y = V B u + eta",
+    "grid_size": grid_size, "obs_size": obs_size, "d": d, "k": k, "noise_sd": s,
+    "low_sensitivity_region": "((rows - 11.5)/2.5)**2 + ((cols - 7.5)/5.0)**2 <= 1",
+    "blur_sd": blur_sd, "v_range_outside": v_range_outside, "v_range_inside": v_range_inside,
+    "groups": {"main": {"seed": 123, "n_examples": n_examples},
+               "hard_extra": {"seed": 710, "n_per_case": n_extra, "cases": list(hard_cases)},
+               "eval": {"seed": 1201, "n_per_case": n_per_case, "cases": list(case_makers)}},
+    "numpy_version": np.__version__,
+}
+with open(out_dir / "config.json", "w") as f:
+    json.dump(config, f, indent=2)
+
+# ---------- quick check ----------
+from collections import Counter
+print("saved to:", out_dir)
+print("dataset size:", len(synthetic_dataset))
+print("by group:", dict(Counter(ex["group"] for ex in synthetic_dataset)))
+print("by case:", dict(Counter(ex["case"] for ex in synthetic_dataset)))
