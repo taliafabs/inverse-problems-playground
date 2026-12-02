@@ -1,0 +1,44 @@
+{
+  "description": "synthetic data from linear forward model y = V B u + eta",
+  "grid_size": 16,
+  "obs_size": 8,
+  "d": 256,
+  "k": 64,
+  "noise_sd": 0.05,
+  "low_sensitivity_region": "((rows - 11.5)/2.5)**2 + ((cols - 7.5)/5.0)**2 <= 1",
+  "blur_sd": 1.0,
+  "v_range_outside": [
+    0.85,
+    0.99
+  ],
+  "v_range_inside": [
+    0.2,
+    0.8
+  ],
+  "groups": {
+    "main": {
+      "seed": 123,
+      "n_examples": 200
+    },
+    "hard_extra": {
+      "seed": 710,
+      "n_per_case": 10,
+      "cases": [
+        "sparse_in_region",
+        "sparse_all_around"
+      ]
+    },
+    "eval": {
+      "seed": 1201,
+      "n_per_case": 10,
+      "cases": [
+        "dense_outside",
+        "dense_in_region",
+        "sparse_in_region",
+        "sparse_all_around",
+        "clear"
+      ]
+    }
+  },
+  "numpy_version": "2.5.5"
+}
