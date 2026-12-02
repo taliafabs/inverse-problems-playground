@@ -1,0 +1,142 @@
+REPO SETUP AND CLOUD WORKFLOW: CONVERSATION LOG
+Repo: taliafabs/inverse-problems-playground
+Dates: 2026-12-01 to 2026-12-02 (one Claude Code session on the web)
+
+Your messages are quoted exactly. Claude's replies are condensed to their
+key content. Notes in [brackets] describe what happened in the repo.
+
+======================================================================
+1. FIRST LOOK AND PROPOSED STRUCTURE
+======================================================================
+
+YOU: "im setting up this github repo for my gap yr self study inspired by the
+      deslandes et al paper; so far ive toyed with synthetic data and the
+      linear gaussian setting"
+
+CLAUDE (condensed): the repo only contains README.md (2 commits); the
+  synthetic-data / linear-Gaussian work isn't in it yet. Suggested a Python
+  package layout (src/, notebooks/, tests/) and keeping the linear-Gaussian
+  case as ground truth to check later methods (MCMC, VI) against. Asked
+  what to do first.
+
+YOU: "let's work on setting up structure. so far i have a few versions of
+      ipynb files where i generate synthetic data using a linear forward
+      model, eyeball why linear-gaussian might fall short"
+
+[Claude started writing package files locally: pyproject.toml, .gitignore,
+ src/ipp/*.py, folder READMEs. Nothing was committed.]
+
+YOU (while Claude was working): "dont do anything to the repo"
+
+CLAUDE: stopped immediately; listed the untracked local files it had
+  written and asked whether to delete them, move them, or leave them.
+  Declined the environment's automatic "commit and push" reminders,
+  because you had said not to touch the repo.
+
+======================================================================
+2. AGREEING ON A LAYOUT
+======================================================================
+
+YOU: "propose a setup on here; i want 1 folder for data (i'll put my iniital
+      synthetic dataset in here); another for toy-example; maybe separated
+      into just linear gaussian then mcmc??? i did linear gaussian just as
+      an exercise and am now moving to mcmc"
+
+CLAUDE (condensed): proposed data/ + toy-examples/01-linear-gaussian/ +
+  toy-examples/02-mcmc/ + requirements.txt. Reasons: the folders show your
+  progression in order; the linear-Gaussian closed form is the check for
+  the MCMC sampler; both stages load the same data; one notebook per
+  folder, with git history instead of v2/final copies.
+
+YOU: "maybe first one is toy-example-linear-gaussian"
+
+CLAUDE: flat layout: data/, toy-example-linear-gaussian/,
+  toy-example-mcmc/ (renamed to match). Numbering optional.
+
+YOU: "delete earlier files"
+[Claude removed only its own untracked files (git clean). The repo
+ matched GitHub again: just README.md.]
+
+YOU: "create the proposed structure and append it to readme"
+[Created data/README.md, toy-example-linear-gaussian/README.md,
+ toy-example-mcmc/README.md, requirements.txt, and a "Repository
+ structure" section in README.md. Claude's first commit attempt was
+ blocked by a permission check, since you hadn't asked for a commit.]
+
+YOU: "commit and push with the comment "used Claude Code to set up initial
+      repo structure""
+[Committed. The push failed with 403: Claude's GitHub access wasn't
+ connected for the repo. Claude explained how to reconnect GitHub /
+ install the Claude GitHub App.]
+
+YOU: "now try again"
+[Push succeeded. You merged it into main as PR #1.]
+
+======================================================================
+3. WORKING WITHOUT A LAPTOP: CLAUDE + CODESPACES + COLAB
+======================================================================
+
+YOU: "how do i use an ide w claude, cloud, and google colab (ie not running
+      or saving locally on my laptop bc its old and doesnt ahve much
+      storage)"
+
+CLAUDE (condensed): keep GitHub as the one copy that matters:
+  - Claude Code on the web: scaffolding, refactoring, review; changes
+    are pushed to a branch; unpushed work is lost when the session ends.
+  - GitHub Codespaces: VS Code in the browser; Claude Code can be
+    installed inside it; stop codespaces when you're done to save
+    free hours.
+  - Google Colab: File -> Open notebook -> GitHub to open from the repo;
+    File -> Save a copy in GitHub to save back; git clone in a cell to
+    get the data; Google Drive for bigger files. (Google also has a Colab
+    extension for VS Code.)
+  - Habit: edit a given notebook in one place at a time, to avoid merge
+    conflicts.
+
+======================================================================
+4. SHARING CODE WITH CLAUDE
+======================================================================
+
+YOU: "this is my .py file (dont do anything w it other than display it for
+      me to see on here)"
+CLAUDE: no file had come through and the repo had no .py files; asked you
+  to paste or upload it.
+
+[You uploaded rabbit_hole_toy_code_v2.py (an early draft: model write-up,
+ prior/noise setup, "TODO: define A = VB"). Claude displayed it verbatim.
+ You uploaded it a second time; Claude confirmed it was byte-identical.]
+
+[You uploaded toy_example_scratch_code_v2.py (639 lines: synthetic data
+ generation, linear-Gaussian posterior, evaluation of cases (a)-(e),
+ notes on MCMC / TV prior). Claude displayed it verbatim, unchanged.]
+
+The dataset-building conversation continues in
+2026-12-02_toy-dataset-build.txt.
+
+======================================================================
+5. REPO HOUSEKEEPING (same session)
+======================================================================
+
+[Placeholder files data/synthetic-linear-forward-v1/make_toy_dataset.py
+ and toy-example-linear-gaussian/linear_gaussian_setting.ipynb were created
+ and later committed on your instruction ("dont commit and push just yet",
+ then "commit and push now"). You merged them as PR #2.]
+
+YOU: "make the inverse-problems-playground catch up to main"
+YOU (while Claude was working): "sorry the learning-linear-gaussian branch"
+[learning-linear-gaussian had no commits of its own, so Claude
+ fast-forwarded it to main. Nothing was overwritten.]
+
+YOU: "why cant i see the placeholder files in my codespace"
+CLAUDE (condensed): codespaces don't auto-update. Check the branch with
+  git branch --show-current, then git pull (or Sync Changes); the .py file
+  is inside the nested data/synthetic-linear-forward-v1/ folder.
+
+YOU: "make a new branch called "ai-usage-disclosure" and create a folder for
+      me to include up-to-date txt files of my interactions w claude for
+      coding"
+[Created the ai-usage-disclosure branch from main, with this folder and
+ its README.]
+
+YOU: "yes add both logs"
+[Added this file and 2026-12-02_toy-dataset-build.txt.]

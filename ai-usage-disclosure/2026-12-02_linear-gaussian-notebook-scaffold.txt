@@ -1,0 +1,109 @@
+LINEAR-GAUSSIAN WORKFLOW AND NOTEBOOK SCAFFOLDS: CONVERSATION LOG
+Repo: taliafabs/inverse-problems-playground
+Date: 2026-12-02 (one Claude Code session on the web)
+
+Your messages are quoted exactly. Claude's replies are condensed to their
+key content. Notes in [brackets] describe what happened in the repo.
+
+What I do myself: the forward model, the closed-form posterior derivation
+(by hand), and all implementation code. Claude only wrote the TODO outline
+and empty notebook scaffolds below; no analysis or model code.
+
+======================================================================
+1. TODO OUTLINE OF THE WORKFLOW (chat only)
+======================================================================
+
+YOU: "working on the linear-gaussian setting application to toy dataset in
+      here. dont do anything just yet"
+
+CLAUDE (condensed): acknowledged; made no changes.
+
+----------------------------------------------------------------------
+YOU: "give me a #TODO outline of the workflow for that here in chat; i am
+      writing out the forward model, deriving closed-form posterior by hand,
+      then implementing. in terms of code i start by loading python
+      libraries & loading the data."
+
+CLAUDE (condensed): a # TODO outline in 9 steps:
+  0. Setup: imports, seed, load data, check shapes (n vs d).
+  1. Forward model y = A x + eps: build A, set noise, forward-simulate as a
+     sanity check, conditioning of A (singular values).
+  2. Prior x ~ N(mu0, Sigma0): choice and justification, prior samples.
+  3. Closed-form posterior by hand: complete the square; posterior
+     precision and mean; optional Kalman-gain form; link to Tikhonov/ridge.
+  4. Implement: Cholesky/solve instead of inv(), SPD check, compare forms.
+  5. Summaries & UQ: posterior mean vs truth and least squares, 95%
+     credible bands, posterior samples, prior vs posterior variances.
+  6. Validation: error metrics, coverage, posterior predictive residuals.
+  7. Sensitivity: vary sigma0 and sigma; optional marginal likelihood,
+     L-curve / GCV.
+  8. Wrap-up: save figures and numbers, notes.
+
+----------------------------------------------------------------------
+YOU: "im gonna use a gaussian prior FOR NOW and HOLD OFF on heteroscedastic
+      noise till the next part. make small edits accordingly"
+
+CLAUDE (condensed): same outline with small edits:
+  - noise is eps ~ N(0, sigma^2 I) (homoscedastic) throughout, so the
+    formulas use the scalar sigma^2:
+      Sigma_post^-1 = (1/sigma^2) A^T A + Sigma0^-1
+      mu_post = Sigma_post ((1/sigma^2) A^T y + Sigma0^-1 mu0)
+  - prior labelled "Gaussian for now"
+  - ridge link: lambda = sigma^2 / sigma0^2 when Sigma0 = sigma0^2 I
+  - step 6 residual check now looks for constant variance (a pattern
+    there points to heteroscedastic noise)
+  - added a "NEXT PART (on hold)" section: heteroscedastic noise,
+    Sigma_eps = diag(sigma_i^2), with the steps that would change.
+
+======================================================================
+2. LINEAR-GAUSSIAN NOTEBOOK SCAFFOLD
+======================================================================
+
+YOU: "go into my learning-linear-gaussian branch on github and SET UP my
+      linear-gaussian-setting.ipynb notebook w code cells and empty markdowns
+      following this flow. dont do ANY other work."
+
+CLAUDE: replaced the placeholder cell in
+  toy-example-linear-gaussian/linear_gaussian_setting.ipynb
+  with: a title cell (Part 1: Gaussian prior, homoscedastic noise); for
+  each of sections 0-8 a heading, an empty markdown cell, and code cells
+  containing only the # TODO comments from the outline; a final
+  "Next part (on hold)" markdown cell. No implementation code.
+  [Committed and pushed to learning-linear-gaussian, commit 68d47d1.]
+
+----------------------------------------------------------------------
+YOU: "i dont see it on codespace"
+YOU: "terminal is giving me trouble"
+YOU: "just take your version of the notebook atp"
+
+CLAUDE (condensed): confirmed the commit was on GitHub; explained the
+  Codespace has to switch to the branch and pull. Gave the VS Code
+  interface route (branch picker, sync, discard changes on the notebook)
+  and the equivalent git commands. No repo changes.
+
+======================================================================
+3. TOY DATASET EDA NOTEBOOK SCAFFOLD
+======================================================================
+
+YOU: "format the toy data eda notebook nicely for me as well"
+
+CLAUDE: the notebook only had one cell (imports). Laid out
+  data/synthetic-linear-forward-v1/toy_dataset_eda.ipynb
+  in the same style, keeping the import cell unchanged:
+    title; 0. Setup; 1. Load data (npz, config.json, lesions.csv);
+    2. Dataset overview; 3. Forward operator (region, B, D, visibility v);
+    4. Latent states u; 5. Observations y; 6. Sensitivity; 7. Lesions;
+    8. Summary.
+  Each section: heading, empty markdown cell, # TODO code cells only.
+  [Committed and pushed to learning-linear-gaussian, commit ce61382.]
+
+======================================================================
+4. THIS LOG
+======================================================================
+
+YOU: "update ai-disclosure accordingly"
+YOU: "sorry the ai-usage-disclosure branch, folder, readme"
+
+CLAUDE: wrote this log and added it to the table in
+  ai-usage-disclosure/README.md.
+  [Committed and pushed to ai-usage-disclosure.]
